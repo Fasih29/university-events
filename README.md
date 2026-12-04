@@ -12,16 +12,20 @@ A responsive, static website for discovering university events and workshops, cr
 
 - Browse events with category, date, location, description, and seat availability.
 - Search event names live and combine the search with a category filter.
+- Smart server-side event search combines name, category, date range, seat availability, and sort order.
 - Sign up with full name, university ID, email, and password; log in and log out.
 - Register for events, join a waiting list when full, and cancel registrations.
 - Protect the personal registrations page behind authentication.
+- View aggregate-only analytics and update your own student profile.
 - Show loading, empty, and error states; escape text before inserting it into the DOM.
 
 ## Technologies
 
 - HTML5, CSS3, and vanilla JavaScript (ES modules)
 - [Supabase JavaScript client v2](https://www.jsdelivr.com/package/npm/@supabase/supabase-js), loaded from jsDelivr
+- Chart.js 4.4.7, loaded from jsDelivr on the analytics page
 - Supabase Auth, PostgREST, and RPC
+- GitHub and GitHub Pages for source hosting and deployment
 
 ## Database structure
 
@@ -36,10 +40,39 @@ Row Level Security is enabled on all four tables. Event categories and events ar
 
 The `events_with_seats` view includes event details, category name, confirmed count, and available seats. It is intentionally security-definer so the count can include registrations hidden by row-level policies; it does not expose individual registration rows. See [ERD.md](./ERD.md) for the corresponding table and `auth.users` relationships.
 
+The schema also defines the aggregate-only `analytics_overview`, `analytics_event_popularity`, and `analytics_category_registrations` views. They expose totals and event/category aggregates, not student rows. Profile updates are granted only for `full_name` and `university_id`; RLS restricts updates to the signed-in student's own row. The additional schema block was appended as requested and was not executed: it is already applied in the Supabase project.
+
+## Pages
+
+- `index.html` — home page.
+- `events.html` — server-side smart search and registration.
+- `login.html`, `register.html` — Supabase Auth forms.
+- `my-events.html` — protected registration list and cancellation.
+- `profile.html` — protected read/update for the current student's allowed profile fields.
+- `analytics.html` — aggregate dashboard, charts, and accessible HTML tables.
+- `about.html` — project information.
+
+## Smart event search
+
+The events page sends the active filters to Supabase on each debounced input/change. Name uses `ilike`; category uses `eq`; date bounds use `gte`/`lte`; available-only uses `gt(available_seats, 0)`. Sorting is by event date or remaining seats. Filtering is performed by the backend query, not by filtering a previously loaded JavaScript array.
+
+## REST API operations
+
+| Operation | Purpose | Table, view, or function | File and function |
+|---|---|---|---|
+| SELECT | Search events and availability | `events_with_seats` | `js/events.js` — `searchEvents()` |
+| SELECT | Load category filter options | `event_category` | `js/events.js` — `loadCategories()` |
+| SELECT | Read current student's registrations and joined event details | `registrations`, `events` | `js/registrations.js` — `loadRegistrations()` |
+| SELECT | Read dashboard summary, popular/available events, and category aggregates | `analytics_overview`, `analytics_event_popularity`, `analytics_category_registrations` | `js/analytics.js` — `loadOverview()`, `loadPopularEvents()`, `loadAvailableEvents()`, `loadCategoryRegistrations()` |
+| INSERT | Create authenticated event registration | `register_for_event` RPC inserts into `registrations` | `js/events.js` — `registerForEvent()` |
+| UPDATE | Change only the current student's full name and university ID | `students` | `js/profile.js` — profile form submit handler |
+| UPDATE | Promote the earliest waiting registration after a confirmed cancellation | `cancel_registration` RPC updates `registrations` | `js/registrations.js` — cancel button handler |
+| DELETE | Cancel the current student's registration | `cancel_registration` RPC deletes from `registrations` | `js/registrations.js` — cancel button handler |
+
 ## Run locally
 
-1. `SUPABASE_URL` is configured in `js/supabaseClient.js`. Add your project's **publishable** (or legacy anon/public) key to `SUPABASE_ANON_KEY`. Never put a service-role key in the browser.
-2. Ensure the backend schema, view, RPCs, RLS policies, and authentication configuration are in place.
+1. `SUPABASE_URL` and the publishable/anon key are configured in `js/supabaseClient.js`. Use only the public key in browser code; never use a service-role key.
+2. Ensure the backend schema, aggregate views, RPCs, RLS policies, column-limited profile UPDATE grant, and authentication configuration are in place.
 3. Serve the repository root with any static HTTP server (opening files directly with `file://` may prevent ES modules from loading). For example:
 
    ```sh
@@ -50,11 +83,11 @@ The `events_with_seats` view includes event details, category name, confirmed co
 
 ## Files
 
-- `index.html`, `events.html`, `login.html`, `register.html`, `my-events.html`, `about.html` — static site pages.
+- `index.html`, `events.html`, `login.html`, `register.html`, `my-events.html`, `profile.html`, `analytics.html`, `about.html` — static site pages.
 - `css/style.css` — shared responsive styles.
 - `js/supabaseClient.js` — Supabase URL and anon-key configuration.
-- `js/auth.js`, `js/events.js`, `js/registrations.js`, `js/ui.js` — authentication, event browsing, registration actions, and shared UI behavior.
-- `schema.sql` — Supabase schema, RLS policies, view, RPCs, trigger, indexes, and sample events.
+- `js/auth.js`, `js/events.js`, `js/registrations.js`, `js/profile.js`, `js/analytics.js`, `js/ui.js` — authentication, search, data operations, and shared UI.
+- `schema.sql` — Supabase base schema, RLS policies, event and aggregate views, RPCs, trigger, indexes, sample events, and profile column grant.
 - `ERD.md`, `SECURITY.md` — database relationship diagram and security notes.
 - `screenshots/README.md` — checklist of screenshots still needed.
 - `.nojekyll` — tells GitHub Pages not to process the repository with Jekyll.
@@ -62,13 +95,13 @@ The `events_with_seats` view includes event details, category name, confirmed co
 ## Deploy to GitHub Pages
 
 1. Ensure the publishable/anon key is set in `js/supabaseClient.js`; do not use a service-role key.
-2. If the Supabase database has not already been initialized, review and run `schema.sql` in the Supabase SQL Editor.
+2. The schema block is already applied to Supabase. Do not execute it again against the initialized database.
 3. Commit and push the site files to GitHub.
 4. Open **Settings → Pages**, select the deployment branch/folder containing these files (for example, `main` and `/ (root)`), and save.
 5. Open the published URL below after GitHub Pages finishes deploying. Relative page links and asset paths support the repository subpath.
 6. In Supabase Auth URL configuration, add the GitHub Pages site URL to the allowed site/redirect URLs. For local testing, also allow `http://localhost:8000`.
 
-GitHub Pages is not enabled for this repository yet; the URL below is the expected project-site URL once deployment is configured.
+The deployed GitHub Pages site is available at the URL below.
 
 ## Project links
 

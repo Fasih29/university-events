@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient.js';
-import { escapeHtml, getErrorMessage, setMessage } from './ui.js?v=20261204-error-details';
+import { escapeHtml, getErrorMessage, setMessage } from './ui.js?v=profile-analytics-20261204';
 
 const list = document.getElementById('registrations-list');
 const status = document.getElementById('registrations-status');
@@ -27,6 +27,7 @@ function renderRegistration(registration) {
 async function loadRegistrations() {
   // Row Level Security must scope these rows to the authenticated student.
   setMessage(status, 'Loading your registrations…');
+  // REST SELECT: RLS returns only this student's registrations and joined event details.
   const { data, error } = await supabase.from('registrations')
     .select('event_id,status,events(title,event_date,location)')
     .order('registered_at', { ascending: false });
@@ -56,6 +57,7 @@ list.addEventListener('click', async (event) => {
   button.disabled = true;
   button.textContent = 'Cancelling…';
   try {
+    // REST DELETE + UPDATE: this RPC deletes the student's row and may promote the next waiter.
     const { error } = await supabase.rpc('cancel_registration', { p_event_id: eventId });
     if (error) throw error;
   } catch (error) {

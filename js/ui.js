@@ -36,7 +36,7 @@ function renderAuthNav(user) {
   // Keep the shared navigation consistent with the active Supabase session.
   document.querySelectorAll('[data-nav-auth]').forEach((container) => {
     if (user) {
-      container.innerHTML = `<a class="nav-link" href="my-events.html?v=registered-at">My events</a><span class="nav-user" title="${escapeHtml(user.email || '')}">${escapeHtml(user.email || 'Account')}</span><button class="button button-small button-dark" type="button" data-logout>Log out</button>`;
+      container.innerHTML = `<a class="nav-link" href="my-events.html?v=registered-at">My events</a><a class="nav-link" href="profile.html">Profile</a><span class="nav-user" title="${escapeHtml(user.email || '')}">${escapeHtml(user.email || 'Account')}</span><button class="button button-small button-dark" type="button" data-logout>Log out</button>`;
     } else {
       container.innerHTML = '<a class="nav-link" href="login.html">Log in</a><a class="button button-small button-dark" href="register.html">Create account</a>';
     }

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="View aggregate insights about university events and registrations.">
+  <title>Event Analytics | Campus Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header"><nav class="nav container" aria-label="Main navigation"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">C</span> Campus<span>Connect</span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation"><span></span><span></span><span></span></button><div class="nav-links" id="primary-nav"><a class="nav-link" href="events.html">Explore events</a><a class="nav-link active" href="analytics.html">Analytics</a><a class="nav-link" href="about.html">About</a><span class="nav-auth" data-nav-auth><a class="nav-link" href="login.html">Log in</a><a class="button button-small button-dark" href="register.html">Create account</a></span></div></nav></header>
+  <main class="page-main container">
+    <section class="page-heading"><p class="eyebrow"><span class="eyebrow-dot"></span> Campus in numbers</p><h1>Event <span>insights.</span></h1><p>Aggregate event and registration data only. No student information is displayed.</p></section>
+    <section class="analytics-content" aria-label="Event analytics">
+      <div id="analytics-status" class="status-message" role="status" aria-live="polite">Loading aggregate analytics…</div>
+      <section aria-labelledby="overview-heading"><div class="event-list-heading"><h2 id="overview-heading">Overview</h2></div><div id="overview-stats" class="stats-grid"></div></section>
+      <section class="analytics-section" aria-labelledby="popular-heading"><div class="event-list-heading"><h2 id="popular-heading">Most popular events</h2><p>Top 5 by confirmed registrations</p></div><div class="chart-panel"><canvas id="popular-chart" role="img" aria-label="Bar chart of the five events with the most confirmed registrations"></canvas></div><div class="table-wrap"><table><caption>Top five events by confirmed registrations</caption><thead><tr><th>Event</th><th>Category</th><th>Date</th><th>Confirmed</th><th>Waiting</th><th>Seats left</th></tr></thead><tbody id="popular-table"></tbody></table></div></section>
+      <section class="analytics-section" aria-labelledby="available-heading"><div class="event-list-heading"><h2 id="available-heading">Events with available seats</h2></div><div class="table-wrap"><table><caption>Events with at least one available seat</caption><thead><tr><th>Event</th><th>Category</th><th>Date</th><th>Seats left</th></tr></thead><tbody id="available-table"></tbody></table></div></section>
+      <section class="analytics-section" aria-labelledby="category-heading"><div class="event-list-heading"><h2 id="category-heading">Registrations by category</h2></div><div class="chart-panel"><canvas id="category-chart" role="img" aria-label="Bar chart of registrations by event category"></canvas></div><div class="table-wrap"><table><caption>Aggregate registrations by category</caption><thead><tr><th>Category</th><th>Events</th><th>Total registrations</th><th>Confirmed</th></tr></thead><tbody id="category-table"></tbody></table></div></section>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="container footer-inner"><a class="brand brand-footer" href="index.html"><span class="brand-mark" aria-hidden="true">C</span> Campus<span>Connect</span></a><p>Made for curious minds and campus life.</p><div><a href="events.html">Events</a><a href="about.html">About</a></div><small>© 2026 Campus Connect</small></div></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script type="module" src="js/analytics.js?v=analytics-20261204"></script>
+</body>
+</html>

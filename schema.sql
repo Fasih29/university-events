@@ -315,4 +315,83 @@ SELECT setval(
   true
 );
 
+-- Profile updates: permit only the two requested columns.
+REVOKE UPDATE (email, full_name, university_id)
+  ON TABLE public.students FROM authenticated;
+GRANT UPDATE (full_name, university_id)
+  ON TABLE public.students TO authenticated;
+
+-- One-row aggregate overview.
+CREATE OR REPLACE VIEW public.analytics_overview AS
+WITH per_event AS (
+  SELECT
+    e.event_id,
+    e.capacity,
+    count(r.registration_id) FILTER (WHERE r.status = 'confirmed')::bigint AS confirmed_count,
+    count(r.registration_id) FILTER (WHERE r.status = 'waiting')::bigint AS waiting_count
+  FROM public.events AS e
+  LEFT JOIN public.registrations AS r ON r.event_id = e.event_id
+  GROUP BY e.event_id, e.capacity
+)
+SELECT
+  (SELECT count(*)::bigint FROM public.events) AS total_events,
+  (SELECT count(*)::bigint FROM public.registrations) AS total_registrations,
+  COALESCE(sum(pe.confirmed_count), 0)::bigint AS confirmed_registrations,
+  COALESCE(sum(pe.waiting_count), 0)::bigint AS waiting_registrations,
+  COALESCE(sum(pe.capacity), 0)::bigint AS total_capacity,
+  COALESCE(sum(pe.capacity::bigint - pe.confirmed_count), 0)::bigint AS total_available_seats
+FROM per_event AS pe;
+
+-- One row per event, including events with no registrations.
+CREATE OR REPLACE VIEW public.analytics_event_popularity AS
+SELECT
+  e.event_id,
+  e.title,
+  cat.category_name,
+  e.event_date,
+  e.capacity,
+  count(r.registration_id) FILTER (WHERE r.status = 'confirmed')::bigint AS confirmed_count,
+  count(r.registration_id) FILTER (WHERE r.status = 'waiting')::bigint AS waiting_count,
+  e.capacity::bigint
+    - count(r.registration_id) FILTER (WHERE r.status = 'confirmed')::bigint AS available_seats
+FROM public.events AS e
+LEFT JOIN public.event_category AS cat ON cat.category_id = e.category_id
+LEFT JOIN public.registrations AS r ON r.event_id = e.event_id
+GROUP BY e.event_id, e.title, cat.category_name, e.event_date, e.capacity;
+
+-- One row per category, including categories with no registrations or events.
+CREATE OR REPLACE VIEW public.analytics_category_registrations AS
+WITH per_event AS (
+  SELECT
+    e.event_id,
+    e.category_id,
+    count(r.registration_id)::bigint AS registration_count,
+    count(r.registration_id) FILTER (WHERE r.status = 'confirmed')::bigint AS confirmed_count
+  FROM public.events AS e
+  LEFT JOIN public.registrations AS r ON r.event_id = e.event_id
+  GROUP BY e.event_id, e.category_id
+)
+SELECT
+  cat.category_name,
+  count(pe.event_id)::bigint AS event_count,
+  COALESCE(sum(pe.registration_count), 0)::bigint AS registration_count,
+  COALESCE(sum(pe.confirmed_count), 0)::bigint AS confirmed_count
+FROM public.event_category AS cat
+LEFT JOIN per_event AS pe ON pe.category_id = cat.category_id
+GROUP BY cat.category_id, cat.category_name;
+
+-- Explicit view ACLs as requested.
+REVOKE ALL ON public.analytics_overview,
+              public.analytics_event_popularity,
+              public.analytics_category_registrations
+  FROM PUBLIC, anon, authenticated, service_role;
+GRANT SELECT ON public.analytics_overview,
+                public.analytics_event_popularity,
+                public.analytics_category_registrations
+  TO anon, authenticated;
+
+-- Support date filtering and ordering on events_with_seats.
+CREATE INDEX IF NOT EXISTS events_event_date_idx
+  ON public.events (event_date);
+
 COMMIT;

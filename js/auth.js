@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient.js';
-import './ui.js?v=20261204-error-details';
+import { getErrorMessage } from './ui.js?v=profile-analytics-20261204';
 
 const messageElement = document.getElementById('form-message');
 
@@ -10,10 +10,6 @@ function showFormMessage(message, kind = 'error') {
   }
   messageElement.textContent = message;
   messageElement.className = `form-message ${kind}`;
-}
-
-function getErrorMessage(error) {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function validEmail(value) {
@@ -85,7 +81,9 @@ if (loginForm) {
       if (error) {
         showFormMessage(error.message);
       } else {
-        window.location.assign('events.html');
+        const redirect = new URLSearchParams(window.location.search).get('redirect');
+        const safeRedirects = new Set(['events.html', 'my-events.html', 'profile.html']);
+        window.location.assign(safeRedirects.has(redirect) ? redirect : 'events.html');
       }
     } catch (error) {
       showFormMessage(`Unable to log in: ${getErrorMessage(error)}`);

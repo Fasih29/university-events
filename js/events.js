@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient.js';
-import { escapeHtml, setMessage } from './ui.js';
+import { escapeHtml, getErrorMessage, setMessage } from './ui.js?v=20261204-error-details';
 
 const grid = document.getElementById('events-grid');
 const status = document.getElementById('events-status');
@@ -104,14 +104,14 @@ async function registerForEvent(button) {
     try {
       await loadEvents();
     } catch (error) {
-      const refreshMessage = error instanceof Error ? error.message : String(error);
-      setMessage(status, `Registration completed, but events could not be refreshed: ${refreshMessage}`, 'error');
+      console.error('Registration completed, but events could not be refreshed:', error);
+      setMessage(status, `Registration completed, but events could not be refreshed: ${getErrorMessage(error)}`, 'error');
       return;
     }
     setMessage(status, message, kind);
   } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    setMessage(status, `Registration failed: ${message}`, 'error');
+    console.error('Event registration failed:', error);
+    setMessage(status, `Registration failed: ${getErrorMessage(error)}`, 'error');
   } finally {
     button.disabled = false;
     button.innerHTML = originalLabel;
@@ -127,9 +127,9 @@ grid.addEventListener('click', (event) => {
 
 const [categoryResult, eventResult] = await Promise.allSettled([loadCategories(), loadEvents()]);
 if (eventResult.status === 'rejected') {
-  const message = eventResult.reason instanceof Error ? eventResult.reason.message : String(eventResult.reason);
-  setMessage(status, `Unable to load events: ${message}`, 'error');
+  console.error('Unable to load events:', eventResult.reason);
+  setMessage(status, `Unable to load events: ${getErrorMessage(eventResult.reason)}`, 'error');
 } else if (categoryResult.status === 'rejected') {
-  const message = categoryResult.reason instanceof Error ? categoryResult.reason.message : String(categoryResult.reason);
-  setMessage(status, `Events loaded, but categories could not be loaded: ${message}`, 'error');
+  console.error('Events loaded, but categories could not be loaded:', categoryResult.reason);
+  setMessage(status, `Events loaded, but categories could not be loaded: ${getErrorMessage(categoryResult.reason)}`, 'error');
 }

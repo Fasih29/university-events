@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient.js';
-import { escapeHtml, setMessage } from './ui.js';
+import { escapeHtml, getErrorMessage, setMessage } from './ui.js?v=20261204-error-details';
 
 const list = document.getElementById('registrations-list');
 const status = document.getElementById('registrations-status');
@@ -61,20 +61,19 @@ list.addEventListener('click', async (event) => {
   } catch (error) {
     button.disabled = false;
     button.textContent = 'Cancel';
-    const message = error instanceof Error ? error.message : String(error);
-    setMessage(status, `Unable to cancel registration: ${message}`, 'error');
+    setMessage(status, `Unable to cancel registration: ${getErrorMessage(error)}`, 'error');
     return;
   }
   try {
     await loadRegistrations();
     setMessage(status, 'Your registration has been cancelled.', 'success');
   } catch (loadError) {
-    setMessage(status, `Registration was cancelled, but the list could not be refreshed: ${loadError.message}`, 'error');
+    setMessage(status, `Registration was cancelled, but the list could not be refreshed: ${getErrorMessage(loadError)}`, 'error');
   }
 });
 
 try {
   await initializePage();
 } catch (error) {
-  setMessage(status, `Unable to load your registrations: ${error.message}`, 'error');
+  setMessage(status, `Unable to load your registrations: ${getErrorMessage(error)}`, 'error');
 }

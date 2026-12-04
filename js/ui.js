@@ -11,6 +11,21 @@ export function escapeHtml(value) {
   })[character]);
 }
 
+export function getErrorMessage(error) {
+  if (typeof error === 'string') return error;
+  if (error && typeof error === 'object') {
+    const message = error.message || error.error_description || error.error;
+    const details = [error.details, error.hint, error.code].filter(Boolean).join(' ');
+    if (message) return [message, details].filter(Boolean).join(' ');
+    try {
+      return JSON.stringify(error);
+    } catch {
+      return 'An unknown error occurred.';
+    }
+  }
+  return String(error ?? 'An unknown error occurred.');
+}
+
 export function setMessage(element, message = '', kind = '') {
   if (!element) return;
   element.textContent = message;

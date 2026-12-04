@@ -1,5 +1,5 @@
 import { supabase } from './supabaseClient.js';
-import './ui.js';
+import './ui.js?v=20261204-error-details';
 
 const messageElement = document.getElementById('form-message');
 

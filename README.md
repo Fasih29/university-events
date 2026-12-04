@@ -25,16 +25,16 @@ A responsive, static website for discovering university events and workshops, cr
 
 ## Database structure
 
-The app expects the Supabase backend to provide the `event_category`, `events`, `students`, and `registrations` tables, plus the `events_with_seats` view and RPC functions described below. The view returns `event_id`, `title`, `description`, `category_id`, `category_name`, `location`, `event_date`, `capacity`, `confirmed_count`, and `available_seats`.
+[`schema.sql`](./schema.sql) defines the database objects and sample events:
 
-The client expects event records to use `event_id` and `category_id`, and registration records to expose `event_id`, `status`, and an event foreign-key relationship usable as `events(title,event_date,location)`. The registrations page relies on database RLS to return only the signed-in student's registrations. Adapt the select in `js/registrations.js` if your existing schema uses different column or relationship names.
+- `event_category`: `category_id` bigint primary key and unique, required `category_name`.
+- `events`: bigint `event_id` primary key; nullable `category_id` foreign key; title, description, location, event date, positive required capacity, and creation timestamp.
+- `students`: `student_id` UUID primary key and cascading foreign key to `auth.users.id`; full name, university ID, email, and creation timestamp. An auth trigger creates the matching student row from signup metadata.
+- `registrations`: bigint primary key, event and student foreign keys (both cascading), `confirmed`/`waiting` status, and registration timestamp. `UNIQUE (event_id, student_id)` prevents duplicate registrations.
 
-Required RPCs:
+Row Level Security is enabled on all four tables. Event categories and events are publicly readable; students and registrations are readable only by the matching authenticated student. Direct client writes are revoked. Registration changes go through the authenticated `register_for_event(p_event_id bigint)` and `cancel_registration(p_event_id bigint)` RPCs. The first returns `confirmed`, `waiting`, or `already_registered`; the second returns void and promotes the earliest waiting registration when a confirmed seat is cancelled.
 
-- `register_for_event(p_event_id)`: returns `confirmed`, `waiting`, or `already_registered`.
-- `cancel_registration(p_event_id)`: cancels the signed-in user's registration.
-
-See [ERD.md](./ERD.md) for a suggested table relationship diagram. The database is managed separately and is not created by this static app.
+The `events_with_seats` view includes event details, category name, confirmed count, and available seats. It is intentionally security-definer so the count can include registrations hidden by row-level policies; it does not expose individual registration rows. See [ERD.md](./ERD.md) for the corresponding table and `auth.users` relationships.
 
 ## Run locally
 
@@ -54,7 +54,7 @@ See [ERD.md](./ERD.md) for a suggested table relationship diagram. The database 
 - `css/style.css` — shared responsive styles.
 - `js/supabaseClient.js` — Supabase URL and anon-key configuration.
 - `js/auth.js`, `js/events.js`, `js/registrations.js`, `js/ui.js` — authentication, event browsing, registration actions, and shared UI behavior.
-- `schema.sql` — placeholder for the database SQL; paste the provided schema here.
+- `schema.sql` — Supabase schema, RLS policies, view, RPCs, trigger, indexes, and sample events.
 - `ERD.md`, `SECURITY.md` — database relationship diagram and security notes.
 - `screenshots/README.md` — checklist of screenshots still needed.
 - `.nojekyll` — tells GitHub Pages not to process the repository with Jekyll.
@@ -62,12 +62,12 @@ See [ERD.md](./ERD.md) for a suggested table relationship diagram. The database 
 ## Deploy to GitHub Pages
 
 1. Ensure the publishable/anon key is set in `js/supabaseClient.js`; do not use a service-role key.
-2. Commit and push the site files to GitHub.
-3. Open **Settings → Pages**, select the deployment branch/folder containing these files (for example, `main` and `/ (root)`), and save.
-4. Open the published URL below after GitHub Pages finishes deploying. Relative page links and asset paths support the repository subpath.
-5. In Supabase Auth URL configuration, add the GitHub Pages site URL to the allowed site/redirect URLs. For local testing, also allow `http://localhost:8000`.
+2. If the Supabase database has not already been initialized, review and run `schema.sql` in the Supabase SQL Editor.
+3. Commit and push the site files to GitHub.
+4. Open **Settings → Pages**, select the deployment branch/folder containing these files (for example, `main` and `/ (root)`), and save.
+5. Open the published URL below after GitHub Pages finishes deploying. Relative page links and asset paths support the repository subpath.
+6. In Supabase Auth URL configuration, add the GitHub Pages site URL to the allowed site/redirect URLs. For local testing, also allow `http://localhost:8000`.
 
-The database schema is managed separately: `schema.sql` is a placeholder for you to fill, not a migration applied by this static app.
 GitHub Pages is not enabled for this repository yet; the URL below is the expected project-site URL once deployment is configured.
 
 ## Project links

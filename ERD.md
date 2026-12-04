@@ -1,44 +1,50 @@
 # Database ERD
 
-> **Verification status:** This is a provisional diagram, not verified against the live database. Replace it with the actual table definitions and relationships from `schema.sql` before submission.
-
-The diagram shows the relationships the application currently assumes. Adjust column names and key types to match the real Supabase schema.
+This diagram matches the tables, key columns, and foreign-key relationships in [`schema.sql`](./schema.sql). `auth_users` represents the Supabase-managed `auth.users` table.
 
 ```mermaid
 erDiagram
-    event_category ||--o{ events : categorizes
-    events ||--o{ registrations : has
+    %% Composite constraint: UNIQUE (event_id, student_id) on registrations.
+    auth_users ||--o| students : provisions
+    event_category o|--o{ events : categorizes
+    events ||--o{ registrations : receives
     students ||--o{ registrations : creates
 
+    auth_users {
+        uuid id PK
+    }
+
     event_category {
-        int category_id PK
-        text category_name
+        bigint category_id PK
+        text category_name UK
     }
 
     events {
-        int event_id PK
-        int category_id FK
+        bigint event_id PK
         text title
         text description
+        bigint category_id FK
         text location
         timestamptz event_date
-        int capacity
+        integer capacity
+        timestamptz created_at
     }
 
     students {
-        int student_id PK
-        uuid user_id
+        uuid student_id PK, FK
         text full_name
         text university_id
+        text email
+        timestamptz created_at
     }
 
     registrations {
-        int registration_id PK
-        int student_id FK
-        int event_id FK
+        bigint registration_id PK
+        bigint event_id FK
+        uuid student_id FK
         text status
-        timestamptz created_at
+        timestamptz registered_at
     }
 ```
 
-The `students.user_id` column should identify the corresponding Supabase Auth user. A unique constraint on `(student_id, event_id)` prevents duplicate registrations. The `events_with_seats` view is derived from the event and registration data and is not a fifth base table.
+`students.student_id` is both the primary key and a foreign key to `auth.users.id` with `ON DELETE CASCADE`. `events.category_id` is a nullable foreign key to `event_category.category_id`. Both foreign keys in `registrations` cascade on deletion. The database also enforces `UNIQUE (event_id, student_id)` to prevent duplicate registrations; this is a composite constraint, not two separate unique columns.

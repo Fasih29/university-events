@@ -1,33 +1,37 @@
 # Security notes
 
-This static client uses Supabase's public anon key. Browser-side validation and UI checks improve usability, but database authorization must be enforced by Supabase policies and functions.
+The browser uses only the Supabase publishable/anon key. Client-side checks are for usability; authorization is enforced by the policies and functions in [`schema.sql`](./schema.sql).
 
 ## 1. Exposed service-role key
 
-- **Risk:** A service-role key embedded in client code is public to every site visitor and bypasses Row Level Security.
-- **Why it matters:** An attacker could gain privileged access to data and perform administrative database operations.
-- **How this app addresses it:** `js/supabaseClient.js` contains placeholders for the project URL and anon/public key only. Keep the service-role key on a trusted server and never place it in this repository or browser bundle.
+- **Risk:** A service-role key embedded in browser code is public and bypasses Row Level Security.
+- **Why it matters:** Anyone could use it to perform privileged database operations.
+- **Fix:** The frontend contains only the project URL and publishable/anon key in `js/supabaseClient.js`. The service-role key is not used by this site and must remain server-side.
 
-## 2. Unauthorized access to other students' registrations
+## 2. Reading another student's registrations
 
-- **Risk:** A user could read registration rows belonging to other students.
-- **Why it matters:** Registration history can reveal personal interests and attendance plans.
-- **How this app addresses it:** `my-events.html` queries registrations for the authenticated session and relies on a database RLS SELECT policy that restricts rows to the current user's linked student record. Do not rely on client-side filters as access control.
+- **Risk:** A student could read another student's registration history.
+- **Why it matters:** Event registrations can reveal personal interests and plans.
+- **Fix:** RLS is enabled on all four application tables. `registrations_select_own` and `students_select_own` restrict those rows to `auth.uid() = student_id`. The `event_category_select_public` and `events_select_public` policies allow only the intended public catalog reads.
 
-## 3. Modifying another student's registration
+## 3. Modifying another student's registration or bypassing seat limits
 
-- **Risk:** A user could register or cancel on behalf of another student by changing a request or event identifier.
-- **Why it matters:** Unauthorized registration changes can consume seats or disrupt another student's plans.
-- **How this app addresses it:** Registration changes call `register_for_event` and `cancel_registration`, not direct table writes. These RPCs must derive the student identity from `auth.uid()`, validate the event, and enforce authorization inside the database (for example with carefully reviewed `SECURITY DEFINER` functions and a fixed `search_path`). RLS should also deny direct unauthorized writes.
+- **Risk:** A client could try to create or cancel another student's registration, manipulate event capacity, or bypass the waiting list.
+- **Why it matters:** This could take seats away from other students or corrupt registration status.
+- **Fix:** Direct client writes are revoked on all four tables. Registration writes are available only through the authenticated `register_for_event` and `cancel_registration` security-definer RPCs. They derive the student identity from `auth.uid()`, lock the event while changing registrations, and promote the earliest waiting registration when a confirmed registration is cancelled.
 
-## 4. Invalid form data
+## 4. Duplicate registrations and invalid input
 
-- **Risk:** Malformed or unexpected names, university IDs, email addresses, or passwords may be submitted.
-- **Why it matters:** Invalid data can cause account issues, inconsistent records, or abuse of downstream database logic.
-- **How this app addresses it:** Sign-up uses required fields, suitable HTML input types, and JavaScript validation. Treat all browser validation as untrusted: validate and constrain data again in database policies/triggers or trusted backend code.
+- **Risk:** Repeated or malformed values could create duplicate registrations or invalid event data.
+- **Why it matters:** Duplicate rows can distort seat counts; invalid values can break forms and database assumptions.
+- **Fix:** `UNIQUE (event_id, student_id)` prevents duplicate registrations in the database, and `register_for_event` returns `already_registered` for an existing registration. Forms validate required fields, email format, name and ID lengths, and password length in `js/auth.js`; the database additionally checks positive capacity and the allowed registration statuses. Dynamic text is escaped by `escapeHtml` before HTML insertion.
 
-## 5. Unauthorized database updates or deletions
+## 5. Unauthorized updates or deletions
 
-- **Risk:** A user may attempt to update or delete event, student, or registration records directly through the Supabase API.
-- **Why it matters:** Unauthorized changes could expose or destroy records and undermine event capacity tracking.
-- **How this app addresses it:** The app does not directly update or delete registrations, and it performs no administrative writes. Configure least-privilege RLS policies for every table and view; allow registration mutations only through properly secured RPCs. Use a unique constraint on `(student_id, event_id)` as a database-level defense against duplicate registrations.
+- **Risk:** A client could attempt direct updates or deletes against event, category, student, or registration records.
+- **Why it matters:** Unauthorized mutations could damage event data or another student's account records.
+- **Fix:** RLS is enabled on all four tables, and client table privileges are revoked before granting only the required SELECT access. There are no direct client INSERT/UPDATE/DELETE grants on `event_category` or `events`; registration changes are restricted to the authenticated RPCs. Student updates are constrained by the own-student RLS policy and remain unavailable through the granted client privileges.
+
+## Intentional security-definer objects
+
+`events_with_seats` and the `register_for_event`/`cancel_registration` RPCs intentionally use security-definer behavior. The view must count confirmed registrations across students while RLS prevents the frontend from reading other students' registration rows; it returns event-level seat totals, not individual registration records. The RPCs need controlled database privileges to perform seat allocation and waiting-list promotion, and use `auth.uid()` plus a fixed `search_path` so callers can affect only their own registrations. The auth-user trigger function is also security-definer so it can create the corresponding `students` row during signup.

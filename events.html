@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Browse university events and workshops.">
+  <title>Explore Events | Campus Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header"><nav class="nav container" aria-label="Main navigation"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">C</span> Campus<span>Connect</span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation"><span></span><span></span><span></span></button><div class="nav-links" id="primary-nav"><a class="nav-link active" href="events.html">Explore events</a><a class="nav-link" href="about.html">About</a><span class="nav-auth" data-nav-auth><a class="nav-link" href="login.html">Log in</a><a class="button button-small button-dark" href="register.html">Create account</a></span></div></nav></header>
+  <main class="page-main container">
+    <section class="page-heading"><p class="eyebrow"><span class="eyebrow-dot"></span> The campus calendar</p><h1>Find your next<br><span>good thing.</span></h1><p>Make a little time for something that could make your week.</p></section>
+    <section class="event-explorer" aria-labelledby="event-list-heading">
+      <div class="event-toolbar">
+        <div class="search-wrap"><label class="sr-only" for="event-search">Search events by name</label><span aria-hidden="true">⌕</span><input id="event-search" type="search" placeholder="Search events by name..." autocomplete="off"></div>
+        <div class="filter-wrap"><label class="sr-only" for="category-filter">Filter by category</label><select id="category-filter"><option value="">All categories</option></select><span aria-hidden="true">⌄</span></div>
+      </div>
+      <div class="event-list-heading"><h2 id="event-list-heading">Coming up</h2><p id="event-count" aria-live="polite"></p></div>
+      <div id="events-status" class="status-message" role="status" aria-live="polite">Loading events…</div>
+      <div id="events-grid" class="events-grid"></div>
+    </section>
+  </main>
+  <footer class="site-footer"><div class="container footer-inner"><a class="brand brand-footer" href="index.html"><span class="brand-mark" aria-hidden="true">C</span> Campus<span>Connect</span></a><p>Made for curious minds and campus life.</p><div><a href="events.html">Events</a><a href="about.html">About</a></div><small>© 2025 Campus Connect</small></div></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="js/events.js"></script>
+</body>
+</html>

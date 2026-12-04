@@ -1,0 +1,1 @@
+-- Paste the provided Supabase schema SQL here.

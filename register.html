@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Create an account and start exploring campus events.">
+  <title>Create Account | Campus Connect</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="site-header"><nav class="nav container" aria-label="Main navigation"><a class="brand" href="index.html"><span class="brand-mark" aria-hidden="true">C</span> Campus<span>Connect</span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Open navigation"><span></span><span></span><span></span></button><div class="nav-links" id="primary-nav"><a class="nav-link" href="events.html">Explore events</a><a class="nav-link" href="about.html">About</a><span class="nav-auth" data-nav-auth><a class="nav-link" href="login.html">Log in</a><a class="button button-small button-dark" href="register.html">Create account</a></span></div></nav></header>
+  <main class="auth-main container"><section class="auth-card"><div class="auth-icon" aria-hidden="true">✦</div><p class="eyebrow">Make yourself at home</p><h1>Join the good stuff.</h1><p class="auth-intro">A few details and you’re on your way to a fuller campus calendar.</p>
+    <form id="register-form" class="form-stack" novalidate>
+      <label for="full-name">Full name</label><input id="full-name" name="full_name" type="text" autocomplete="name" required minlength="2" maxlength="100" placeholder="Your name">
+      <label for="university-id">University ID</label><input id="university-id" name="university_id" type="text" autocomplete="off" required minlength="2" maxlength="50" placeholder="Your student ID">
+      <label for="email">University email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="254" placeholder="you@university.edu">
+      <label for="password">Password</label><input id="password" name="password" type="password" autocomplete="new-password" required minlength="8" maxlength="128" placeholder="At least 8 characters">
+      <p class="form-message" id="form-message" role="status" aria-live="polite"></p>
+      <button class="button button-primary button-full" type="submit">Create account <span aria-hidden="true">→</span></button>
+    </form>
+    <p class="auth-switch">Already with us? <a href="login.html">Log in</a></p>
+  </section><aside class="auth-aside"><div class="aside-spark" aria-hidden="true">✳</div><p class="eyebrow">Meet your campus differently</p><h2>Curiosity<br>looks good<br>on you.</h2><p>From first hello to “see you next time,” make campus a little more yours.</p></aside></main>
+  <footer class="site-footer"><div class="container footer-inner"><a class="brand brand-footer" href="index.html"><span class="brand-mark" aria-hidden="true">C</span> Campus<span>Connect</span></a><p>Made for curious minds and campus life.</p><div><a href="events.html">Events</a><a href="about.html">About</a></div><small>© 2025 Campus Connect</small></div></footer>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script type="module" src="js/auth.js"></script>
+</body>
+</html>

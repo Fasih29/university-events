@@ -29,7 +29,7 @@ async function loadRegistrations() {
   setMessage(status, 'Loading your registrations…');
   const { data, error } = await supabase.from('registrations')
     .select('event_id,status,events(title,event_date,location)')
-    .order('created_at', { ascending: false });
+    .order('registered_at', { ascending: false });
   if (error) throw error;
   const registrations = data || [];
   list.innerHTML = registrations.length

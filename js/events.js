@@ -69,6 +69,7 @@ async function registerForEvent(button) {
   const originalLabel = button.innerHTML;
   button.disabled = true;
   button.textContent = 'Checking your account…';
+  setMessage(status, 'Checking your account before registering…');
 
   try {
     const { data: { user }, error: authError } = await supabase.auth.getUser();
@@ -82,6 +83,7 @@ async function registerForEvent(button) {
     }
 
     button.textContent = 'Registering…';
+    setMessage(status, 'Sending your registration…');
     const { data, error } = await supabase.rpc('register_for_event', { p_event_id: eventId });
     if (error) throw error;
 

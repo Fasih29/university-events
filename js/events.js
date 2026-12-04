@@ -72,13 +72,17 @@ async function registerForEvent(button) {
   setMessage(status, 'Checking your account before registering…');
 
   try {
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-    if (authError) throw authError;
+    const { data: { session }, error: authError } = await supabase.auth.getSession();
+    if (authError) {
+      setMessage(status, `Unable to check your sign-in: ${authError.message}`, 'error');
+      return;
+    }
+    const user = session?.user;
     if (!user) {
       button.disabled = false;
       button.innerHTML = originalLabel;
-      setMessage(status, 'Please log in to register for an event. ', 'error');
-      status.insertAdjacentHTML('beforeend', '<a class="inline-link" href="login.html">Log in</a>');
+      setMessage(status, 'Please log in to register for an event. ');
+      status.insertAdjacentHTML('beforeend', '<a class="inline-link" href="login.html">Log in</a> or <a class="inline-link" href="register.html">create an account</a>.');
       return;
     }
 
